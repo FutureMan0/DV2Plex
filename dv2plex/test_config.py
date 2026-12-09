@@ -7,12 +7,13 @@ import pytest
 import dv2plex.config as config_module
 from dv2plex.config import Config, SHIPPED_LEGACY_SETTINGS_BLOB, git_blob_id
 
-TRACKED_SETTINGS = Path(__file__).parent / "config" / "settings.json"
+# The settings.json that versions up to 2.0 tracked in git, byte for byte
+SHIPPED_SETTINGS = Path(__file__).parent / "testdata" / "shipped_settings.json"
 
 
 def _tracked_settings_lf() -> bytes:
-    # A Windows checkout (core.autocrlf) has CRLF; git stores the file with LF.
-    return TRACKED_SETTINGS.read_bytes().replace(b"\r\n", b"\n")
+    # A Windows checkout (core.autocrlf) may have CRLF; the blob id is of the LF form.
+    return SHIPPED_SETTINGS.read_bytes().replace(b"\r\n", b"\n")
 
 
 @pytest.fixture
@@ -36,7 +37,7 @@ def test_git_blob_id_matches_git(tmp_path):
     assert git_blob_id(sample.read_bytes()) == expected
 
 
-def test_shipped_blob_is_the_tracked_settings_file():
+def test_shipped_blob_is_the_formerly_tracked_settings_file():
     assert git_blob_id(_tracked_settings_lf()) == SHIPPED_LEGACY_SETTINGS_BLOB
 
 
@@ -109,7 +110,7 @@ def test_auto_update_is_off_by_default(config_dir):
 
 def test_fresh_clone_does_not_inherit_auto_update_from_tracked_file(config_dir):
     # The tracked settings.json says "enabled": true; a fresh clone must not pick that up.
-    (config_dir / "settings.json").write_bytes(TRACKED_SETTINGS.read_bytes())
+    (config_dir / "settings.json").write_bytes(SHIPPED_SETTINGS.read_bytes().replace(b"\r\n", b"\n"))
 
     assert Config().get("update.enabled") is False
 
